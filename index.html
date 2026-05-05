@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>glob - online</title>
+    <style>
+        :root {
+            --bg-orange: #FF6600;
+            --bg-content: #F5F5F5;
+            --bonus-green: #00CC00;
+            --text-muted: #888;
+            --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body { font-family: var(--font-main); margin: 0; background-color: var(--bg-content); display: flex; justify-content: center; }
+
+        .app-screen { width: 100%; max-width: 480px; min-height: 100vh; display: flex; flex-direction: column; }
+
+        header { background-color: var(--bg-orange); color: white; padding: 20px 15px; font-weight: bold; }
+        .stories-container { background-color: var(--bg-orange); padding-bottom: 20px; display: flex; justify-content: space-around; }
+        .story-circle { width: 65px; height: 65px; border-radius: 50%; background: white; border: 2px solid white; overflow: hidden; margin-bottom: 5px; }
+        .story-circle img { width: 100%; height: 100%; object-fit: cover; }
+        .story-text { color: white; font-size: 0.75rem; text-align: center; }
+
+        .content { padding: 15px; flex: 1; margin-top: -10px; border-top-left-radius: 20px; border-top-right-radius: 20px; background: var(--bg-content); }
+
+        .bonus-card { background-color: var(--bonus-green); color: white; border-radius: 15px; padding: 25px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; cursor: pointer; }
+        .bonus-text { font-size: 1.4rem; font-weight: bold; }
+        .qr-preview { background: white; padding: 5px; border-radius: 8px; width: 70px; height: 70px; }
+
+        .card-selector-container {
+            margin-bottom: 20px;
+            text-align: right; 
+            padding-right: 5px;
+        }
+
+        .custom-select-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-right: 8px;
+        }
+
+        .minimal-select {
+            border: none;
+            background: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            padding: 5px;
+            outline: none;
+            border-bottom: 1px solid transparent;
+            transition: 0.3s;
+        }
+
+        .minimal-select:focus {
+            border-bottom: 1px solid var(--bg-orange);
+        }
+
+        .btn-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        .btn { 
+            flex: 1; 
+            padding: 20px 10px; 
+            border-radius: 12px; 
+            color: white; 
+            text-align: center; 
+            font-weight: bold; 
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .btn-icon { font-size: 1.8rem; margin-bottom: 8px; }
+
+        .newspaper-card {
+            background-color: #E6EBED;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .newspaper-info h3 {
+            margin: 0 0 5px 0;
+            font-size: 1rem;
+            color: #333;
+        }
+        .newspaper-info p {
+            margin: 0;
+            font-size: 0.8rem;
+            color: #777;
+            line-height: 1.3;
+        }
+        .newspaper-logo {
+            font-size: 2rem;
+            color: var(--bonus-green);
+        }
+
+        .modal { 
+            display: flex; 
+            position: fixed; 
+            inset: 0; 
+            background: rgba(0,0,0,0.6); 
+            justify-content: center; 
+            align-items: flex-end; 
+            z-index: 100; 
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal.active { 
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content { 
+            background: white; 
+            width: 100%; 
+            max-width: 480px; 
+            height: 70vh; 
+            border-radius: 25px 25px 0 0; 
+            padding: 15px 30px 30px 30px; 
+            text-align: center; 
+            position: relative; 
+            box-sizing: border-box;
+            transform: translateY(100%); 
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+        
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .drag-handle {
+            width: 40px;
+            height: 5px;
+            background-color: #ddd;
+            border-radius: 3px;
+            margin: 0 auto 15px auto;
+        }
+
+        .close-btn { 
+            position: absolute; 
+            top: 25px; 
+            right: 25px; 
+            font-size: 1.5rem; 
+            border: none; 
+            background: none; 
+            cursor: pointer; 
+            color: #999; 
+        }
+        
+        #modal-qr-big { 
+            width: 250px;
+            height: 250px; 
+            margin: 20px auto; 
+        }
+        #modal-card-num { color: #d32f2f; font-weight: bold; letter-spacing: 1px; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+<div class="app-screen">
+    <header>Привет, Akyl</header>
+    
+    <div class="stories-container">
+        <div class="story-item"><div class="story-circle"><img src="glob.png"></div><div class="story-text">Главный...</div></div>
+        <div class="story-item"><div class="story-circle"><img src="berek.png"></div><div class="story-text">Товар дня</div></div>
+        <div class="story-item"><div class="story-circle"><img src="moio.png"></div><div class="story-text">Мой O!</div></div>
+        <div class="story-item"><div class="story-circle"><img src="salat.png"></div><div class="story-text">Скидки</div></div>
+    </div>
+
+    <div class="content">
+        <div class="bonus-card" onclick="openModal()">
+            <div class="bonus-text">4 бонусов</div>
+            <img id="main-qr" class="qr-preview" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=2770011849254">
+        </div>
+
+        <div class="card-selector-container">
+            <span class="custom-select-label">Активная карта:</span>
+            <select class="minimal-select" onchange="switchCard(this.value)">
+                <option value="1">ai</option>
+                <option value="2">bk</option>
+                <option value="3">admin</option>
+            </select>
+        </div>
+
+        <div class="btn-group">
+            <div class="btn" style="background: var(--bonus-green)">
+                <span class="btn-icon">🏷️</span>
+                Проверить цену
+            </div>
+            <div class="btn" style="background: var(--bg-orange)">
+                <span class="btn-icon">🛒</span>
+                Выбрать любимые<br>товары
+            </div>
+        </div>
+
+        <div class="newspaper-card">
+            <div class="newspaper-info">
+                <h3>Акционная газета</h3>
+                <p>Будьте в курсе всех новинок и<br>скидок!</p>
+            </div>
+            <div class="newspaper-logo">
+                🍒
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="qrModal" class="modal" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="drag-handle"></div>
+        
+        <button class="close-btn" onclick="closeModal()">✕</button>
+        <p style="color: #888; font-size: 0.9rem;">Ваша карта Globus</p>
+        <div id="modal-card-num">2700 0080 6607 4</div>
+        <p style="color: var(--bonus-green); font-weight: bold; margin-top: 20px;">GLOBUS</p>
+        <img id="modal-qr-big" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=2700008066074">
+    </div>
+</div>
+
+<script>
+    const cardData = {
+        "1": { num: "2700 0080 6607 4", code: "2770011849254" },
+        "2": { num: "4000 1234 5678 9", code: "2700008894042" },
+        "3": { num: "5000 9999 8888 7", code: "5000999988887" }
+    };
+
+    function switchCard(id) {
+        const card = cardData[id];
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${card.code}&ecc=L`;
+        
+        document.getElementById('main-qr').src = qrUrl;
+        document.getElementById('modal-card-num').innerText = card.num;
+        document.getElementById('modal-qr-big').src = qrUrl;
+    }
+
+    function openModal() { document.getElementById('qrModal').classList.add('active'); }
+    function closeModal() { document.getElementById('qrModal').classList.remove('active'); }
+</script>
+
+</body>
+</html>
